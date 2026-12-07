@@ -1,72 +1,73 @@
 {
-  "updated": "2026-12-07T00:57:31.268695+00:00",
+  "updated": "2026-12-07T01:04:11.001939+00:00",
   "VIXCLS": {
-    "value": null,
-    "date": null
+    "date": "2026-12-03",
+    "value": 18.46,
+    "source": "FRED API"
   },
   "DGS10": {
-    "value": null,
-    "date": null
+    "date": "2026-12-03",
+    "value": 5.08,
+    "source": "FRED API"
   },
   "DCOILWTICO": {
-    "value": null,
-    "date": null
+    "date": "2026-12-01",
+    "value": 86.72,
+    "source": "FRED API"
   },
   "DCOILBRENTEU": {
-    "value": null,
-    "date": null
+    "date": "2026-12-01",
+    "value": 98.28,
+    "source": "FRED API"
   },
   "CPI_YOY": {
     "date": "2026-10-01",
-    "value": 3.9,
-    "level": 337.51,
-    "source": "BLS"
+    "value": 4.1,
+    "level": 337.48,
+    "source": "FRED API"
   },
   "T10Y3M": {
-    "value": null,
-    "date": null
+    "date": "2026-12-04",
+    "value": 0.67,
+    "source": "FRED API"
   },
   "T10Y2YM": {
-    "value": null,
-    "date": null
+    "date": "2026-11-01",
+    "value": 0.29,
+    "source": "FRED API"
   },
   "W875RX1": {
-    "value": null,
-    "date": null
+    "date": "2026-10-01",
+    "value": 0.8,
+    "level": 17056.8,
+    "source": "FRED API"
   },
   "PAYEMS": {
     "date": "2026-11-01",
     "value": -6.0,
     "level": 159209.0,
-    "source": "BLS"
+    "source": "FRED API"
   },
   "MRTSSM44X72USS": {
-    "value": null,
-    "date": null
+    "date": "2026-09-01",
+    "value": 6.6,
+    "level": 746637.0,
+    "source": "FRED API"
   },
   "INDPRO": {
-    "value": null,
-    "date": null
+    "date": "2026-10-01",
+    "value": 1.7,
+    "level": 102.24,
+    "source": "FRED API"
   },
   "CE16OV": {
     "date": "2026-11-01",
     "value": 163637.0,
-    "source": "BLS"
+    "source": "FRED API"
   },
   "UNRATE": {
     "date": "2026-11-01",
     "value": 4.0,
-    "source": "BLS"
-  },
-  "errors": [
-    "VIXCLS -> FRED API: sin FRED_API_KEY | FRED CSV: The read operation timed out | Yahoo: HTTP Error 429: Too Many Requests",
-    "DGS10 -> FRED API: sin FRED_API_KEY | FRED CSV: The read operation timed out | Yahoo: HTTP Error 429: Too Many Requests",
-    "DCOILWTICO -> FRED API: sin FRED_API_KEY | FRED CSV: The read operation timed out | Yahoo: HTTP Error 429: Too Many Requests",
-    "DCOILBRENTEU -> FRED API: sin FRED_API_KEY | FRED CSV: The read operation timed out | Yahoo: HTTP Error 429: Too Many Requests",
-    "T10Y3M -> FRED API: sin FRED_API_KEY | FRED CSV: The read operation timed out",
-    "T10Y2YM -> FRED API: sin FRED_API_KEY | FRED CSV: The read operation timed out",
-    "W875RX1 -> FRED API: sin FRED_API_KEY | FRED CSV: The read operation timed out",
-    "MRTSSM44X72USS -> FRED API: sin FRED_API_KEY | FRED CSV: The read operation timed out",
-    "INDPRO -> FRED API: sin FRED_API_KEY | FRED CSV: The read operation timed out"
-  ]
+    "source": "FRED API"
+  }
 }
