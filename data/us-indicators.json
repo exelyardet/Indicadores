@@ -1,6 +1,10 @@
 {
-  "updated": "2026-12-07T00:49:54.559947+00:00",
+  "updated": "2026-12-07T00:57:31.268695+00:00",
   "VIXCLS": {
+    "value": null,
+    "date": null
+  },
+  "DGS10": {
     "value": null,
     "date": null
   },
@@ -12,15 +16,57 @@
     "value": null,
     "date": null
   },
-  "DGS10": {
+  "CPI_YOY": {
+    "date": "2026-10-01",
+    "value": 3.9,
+    "level": 337.51,
+    "source": "BLS"
+  },
+  "T10Y3M": {
     "value": null,
     "date": null
   },
-  "CPI_YOY": {
+  "T10Y2YM": {
     "value": null,
     "date": null
+  },
+  "W875RX1": {
+    "value": null,
+    "date": null
+  },
+  "PAYEMS": {
+    "date": "2026-11-01",
+    "value": -6.0,
+    "level": 159209.0,
+    "source": "BLS"
+  },
+  "MRTSSM44X72USS": {
+    "value": null,
+    "date": null
+  },
+  "INDPRO": {
+    "value": null,
+    "date": null
+  },
+  "CE16OV": {
+    "date": "2026-11-01",
+    "value": 163637.0,
+    "source": "BLS"
+  },
+  "UNRATE": {
+    "date": "2026-11-01",
+    "value": 4.0,
+    "source": "BLS"
   },
   "errors": [
-    "Falta la variable de entorno FRED_API_KEY (secreto del repo)."
+    "VIXCLS -> FRED API: sin FRED_API_KEY | FRED CSV: The read operation timed out | Yahoo: HTTP Error 429: Too Many Requests",
+    "DGS10 -> FRED API: sin FRED_API_KEY | FRED CSV: The read operation timed out | Yahoo: HTTP Error 429: Too Many Requests",
+    "DCOILWTICO -> FRED API: sin FRED_API_KEY | FRED CSV: The read operation timed out | Yahoo: HTTP Error 429: Too Many Requests",
+    "DCOILBRENTEU -> FRED API: sin FRED_API_KEY | FRED CSV: The read operation timed out | Yahoo: HTTP Error 429: Too Many Requests",
+    "T10Y3M -> FRED API: sin FRED_API_KEY | FRED CSV: The read operation timed out",
+    "T10Y2YM -> FRED API: sin FRED_API_KEY | FRED CSV: The read operation timed out",
+    "W875RX1 -> FRED API: sin FRED_API_KEY | FRED CSV: The read operation timed out",
+    "MRTSSM44X72USS -> FRED API: sin FRED_API_KEY | FRED CSV: The read operation timed out",
+    "INDPRO -> FRED API: sin FRED_API_KEY | FRED CSV: The read operation timed out"
   ]
 }
