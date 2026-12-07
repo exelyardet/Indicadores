@@ -7,8 +7,12 @@ título de cada gráfico.
 No necesita API key. Para cada serie prueba, en orden, hasta que una funcione:
   1. API oficial de FRED (solo si existe el secreto FRED_API_KEY)
   2. CSV público de FRED (el mismo del botón "Download")
-  3. Fuente alternativa: Yahoo Finance (VIX, tasa 10 años, WTI, Brent) o
-     la API pública del BLS (inflación, desempleo, empleo)
+  3. Fuentes oficiales alternativas: CBOE (VIX), Tesoro de EE.UU. (tasa a
+     10 años y spreads de la curva), Stooq / EIA (petróleo) y la API pública
+     del BLS (inflación, desempleo, empleo)
+
+Las series que solo publica FRED (ingresos reales, ventas minoristas,
+producción industrial) necesitan el secreto FRED_API_KEY.
 
 Se ejecuta automáticamente vía GitHub Actions (ver .github/workflows/update-data.yml).
 Para probarlo a mano:
@@ -30,16 +34,16 @@ UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, 
 #   fred:  id de FRED
 #   calc:  "level" (último valor), "yoy" (% interanual), "diff" (cambio vs dato anterior)
 #   per:   observaciones por año (para yoy)
-#   yahoo: símbolo de Yahoo Finance (alternativa para series diarias)
+#   alt:   fuentes alternativas [(nombre, id)] para series diarias
 #   bls:   id de serie del BLS (alternativa para series mensuales)
 SERIES = {
-    "VIXCLS":        {"fred": "VIXCLS", "calc": "level", "yahoo": "^VIX"},
-    "DGS10":         {"fred": "DGS10", "calc": "level", "yahoo": "^TNX"},
-    "DCOILWTICO":    {"fred": "DCOILWTICO", "calc": "level", "yahoo": "CL=F"},
-    "DCOILBRENTEU":  {"fred": "DCOILBRENTEU", "calc": "level", "yahoo": "BZ=F"},
+    "VIXCLS":        {"fred": "VIXCLS", "calc": "level", "alt": [("CBOE", "VIX")]},
+    "DGS10":         {"fred": "DGS10", "calc": "level", "alt": [("Tesoro", "10Y")]},
+    "DCOILWTICO":    {"fred": "DCOILWTICO", "calc": "level", "alt": [("Stooq", "cl.f"), ("EIA", "RWTC")]},
+    "DCOILBRENTEU":  {"fred": "DCOILBRENTEU", "calc": "level", "alt": [("Stooq", "cb.f"), ("EIA", "RBRTE")]},
     "CPI_YOY":       {"fred": "CPIAUCSL", "calc": "yoy", "per": 12, "bls": "CUUR0000SA0"},
-    "T10Y3M":        {"fred": "T10Y3M", "calc": "level"},
-    "T10Y2YM":       {"fred": "T10Y2YM", "calc": "level"},
+    "T10Y3M":        {"fred": "T10Y3M", "calc": "level", "alt": [("Tesoro", "10Y-3M")]},
+    "T10Y2YM":       {"fred": "T10Y2YM", "calc": "level", "alt": [("Tesoro", "10Y-2Y")]},
     "W875RX1":       {"fred": "W875RX1", "calc": "yoy", "per": 12},
     "PAYEMS":        {"fred": "PAYEMS", "calc": "diff", "bls": "CES0000000001"},
     "MRTSSM44X72USS": {"fred": "MRTSSM44X72USS", "calc": "yoy", "per": 12},
@@ -72,24 +76,72 @@ def from_fred_api(sid):
 
 def from_fred_csv(sid):
     start = (date.today() - timedelta(days=3 * 365)).isoformat()
-    raw = get(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={sid}&cosd={start}")
+    raw = get(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={sid}&cosd={start}", timeout=8)
     rows = list(csv.reader(io.StringIO(raw)))
     if not rows or "DATE" not in rows[0][0].upper():
         raise ValueError("respuesta inesperada")
     return [(r[0], float(r[1])) for r in rows[1:] if len(r) >= 2 and r[1] not in ("", ".")]
 
 
-def from_yahoo(symbol):
-    url = f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(symbol)}?range=1mo&interval=1d"
-    res = json.loads(get(url))["chart"]["result"][0]
-    ts, closes = res["timestamp"], res["indicators"]["quote"][0]["close"]
-    obs = [(datetime.fromtimestamp(t, timezone.utc).date().isoformat(), float(c))
-           for t, c in zip(ts, closes) if c is not None]
-    price = res.get("meta", {}).get("regularMarketPrice")
-    if price is not None:
-        d = datetime.fromtimestamp(res["meta"].get("regularMarketTime", ts[-1]), timezone.utc).date().isoformat()
-        obs = [o for o in obs if o[0] != d] + [(d, float(price))]
+def from_cboe(index):
+    raw = get(f"https://cdn.cboe.com/api/global/us_indices/daily_prices/{index}_History.csv")
+    rows = list(csv.DictReader(io.StringIO(raw)))
+    return [(datetime.strptime(r["DATE"], "%m/%d/%Y").date().isoformat(), float(r["CLOSE"]))
+            for r in rows[-60:] if r.get("CLOSE")]
+
+
+_treasury_cache = []
+
+
+def from_treasury(what):
+    if not _treasury_cache:
+        rows = []
+        for year in (date.today().year - 1, date.today().year):
+            url = ("https://home.treasury.gov/resource-center/data-chart-center/interest-rates/"
+                   f"daily-treasury-rates.csv/{year}/all?type=daily_treasury_yield_curve"
+                   f"&field_tdr_date_value={year}&page&_format=csv")
+            try:
+                rows += list(csv.DictReader(io.StringIO(get(url))))
+            except Exception:  # noqa: BLE001
+                if year == date.today().year:
+                    raise
+        for r in rows:
+            try:
+                d = datetime.strptime(r["Date"], "%m/%d/%Y").date().isoformat()
+                _treasury_cache.append((d, float(r["10 Yr"]), float(r["3 Mo"]), float(r["2 Yr"])))
+            except (KeyError, ValueError):
+                continue
+        _treasury_cache.sort()
+        if not _treasury_cache:
+            raise ValueError("CSV del Tesoro sin datos")
+    idx = {"10Y": lambda t: t[1], "10Y-3M": lambda t: t[1] - t[2], "10Y-2Y": lambda t: t[1] - t[3]}[what]
+    return [(t[0], round(idx(t), 2)) for t in _treasury_cache]
+
+
+def from_stooq(symbol):
+    raw = get(f"https://stooq.com/q/d/l/?s={symbol}&i=d")
+    rows = list(csv.DictReader(io.StringIO(raw)))
+    obs = [(r["Date"], float(r["Close"])) for r in rows[-60:] if r.get("Close") not in (None, "")]
+    if not obs:
+        raise ValueError(raw[:60].strip() or "vacío")
     return obs
+
+
+def from_eia(series):
+    import xlrd  # se instala en el workflow
+    req = urllib.request.Request(f"https://www.eia.gov/dnav/pet/hist_xls/{series}d.xls", headers=UA)
+    with urllib.request.urlopen(req, timeout=25) as resp:
+        book = xlrd.open_workbook(file_contents=resp.read())
+    sh = book.sheet_by_name("Data 1")
+    obs = []
+    for i in range(3, sh.nrows):
+        d, v = sh.cell_value(i, 0), sh.cell_value(i, 1)
+        if isinstance(d, float) and v not in ("", None):
+            obs.append((xlrd.xldate_as_datetime(d, book.datemode).date().isoformat(), float(v)))
+    return obs[-60:]
+
+
+ALT = {"CBOE": from_cboe, "Tesoro": from_treasury, "Stooq": from_stooq, "EIA": from_eia}
 
 
 _bls_cache = {}
@@ -137,8 +189,8 @@ def main():
     errors = []
     for key, cfg in SERIES.items():
         attempts = [("FRED API", from_fred_api, cfg["fred"]), ("FRED CSV", from_fred_csv, cfg["fred"])]
-        if "yahoo" in cfg:
-            attempts.append(("Yahoo", from_yahoo, cfg["yahoo"]))
+        for name, sid in cfg.get("alt", []):
+            attempts.append((name, ALT[name], sid))
         if "bls" in cfg:
             attempts.append(("BLS", from_bls, cfg["bls"]))
         fails = []

@@ -27,8 +27,12 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Traer últimos valores de FRED
-        run: python3 scripts/fetch_us_indicators.py
+      - name: Traer últimos valores (FRED y fuentes oficiales alternativas)
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+        run: |
+          pip install --quiet xlrd || true
+          python3 scripts/fetch_us_indicators.py
 
       - name: Traer CAPE y PER del S&P 500 (datos de Shiller)
         continue-on-error: true

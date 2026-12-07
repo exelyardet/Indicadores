@@ -342,6 +342,7 @@
           <div>
             <div class="flex justify-between items-start mb-2">
               <h3 class="font-semibold text-slate-100 text-sm md:text-base leading-snug">Bono del Tesoro a 10 años con vencimiento constante menos bono del Tesoro a 3 meses con vencimiento constante</h3>
+              <span id="val-T10Y3M" class="hidden shrink-0 text-base font-mono font-bold text-sky-300 bg-slate-900/60 px-2 py-0.5 rounded"></span>
             </div>
             <div class="flex items-center gap-2 mb-3">
               <span class="text-xs font-mono bg-sky-950 text-sky-300 border border-sky-800 px-2 py-0.5 rounded font-semibold">T10Y3M</span>
@@ -360,6 +361,7 @@
           <div>
             <div class="flex justify-between items-start mb-2">
               <h3 class="font-semibold text-slate-100 text-sm md:text-base leading-snug">Bono del Tesoro a 10 años con vencimiento constante menos bono del Tesoro a 2 años con vencimiento constante</h3>
+              <span id="val-T10Y2YM" class="hidden shrink-0 text-base font-mono font-bold text-sky-300 bg-slate-900/60 px-2 py-0.5 rounded"></span>
             </div>
             <div class="flex items-center gap-2 mb-3">
               <span class="text-xs font-mono bg-sky-950 text-sky-300 border border-sky-800 px-2 py-0.5 rounded font-semibold">T10Y2YM</span>
@@ -391,6 +393,7 @@
           <div>
             <div class="flex justify-between items-start mb-2">
               <h3 class="font-semibold text-slate-100 text-sm md:text-base leading-snug">Ingresos personales reales excluyendo ingresos por transferencias corrientes</h3>
+              <span id="val-W875RX1" class="hidden shrink-0 text-base font-mono font-bold text-emerald-300 bg-slate-900/60 px-2 py-0.5 rounded"></span>
             </div>
             <div class="flex items-center gap-2 mb-3">
               <span class="text-xs font-mono bg-emerald-950 text-emerald-300 border border-emerald-800 px-2 py-0.5 rounded font-semibold">W875RX1</span>
@@ -409,6 +412,7 @@
           <div>
             <div class="flex justify-between items-start mb-2">
               <h3 class="font-semibold text-slate-100 text-sm md:text-base leading-snug">Todos los empleados, total no agrícola</h3>
+              <span id="val-PAYEMS" class="hidden shrink-0 text-base font-mono font-bold text-emerald-300 bg-slate-900/60 px-2 py-0.5 rounded"></span>
             </div>
             <div class="flex items-center gap-2 mb-3">
               <span class="text-xs font-mono bg-emerald-950 text-emerald-300 border border-emerald-800 px-2 py-0.5 rounded font-semibold">PAYEMS</span>
@@ -427,6 +431,7 @@
           <div>
             <div class="flex justify-between items-start mb-2">
               <h3 class="font-semibold text-slate-100 text-sm md:text-base leading-snug">Ventas minoristas: Comercio minorista y servicios de alimentación</h3>
+              <span id="val-MRTSSM44X72USS" class="hidden shrink-0 text-base font-mono font-bold text-emerald-300 bg-slate-900/60 px-2 py-0.5 rounded"></span>
             </div>
             <div class="flex items-center gap-2 mb-3">
               <span class="text-xs font-mono bg-emerald-950 text-emerald-300 border border-emerald-800 px-2 py-0.5 rounded font-semibold">MRTSSM44X72USS</span>
@@ -445,6 +450,7 @@
           <div>
             <div class="flex justify-between items-start mb-2">
               <h3 class="font-semibold text-slate-100 text-sm md:text-base leading-snug">Producción industrial: Índice total</h3>
+              <span id="val-INDPRO" class="hidden shrink-0 text-base font-mono font-bold text-emerald-300 bg-slate-900/60 px-2 py-0.5 rounded"></span>
             </div>
             <div class="flex items-center gap-2 mb-3">
               <span class="text-xs font-mono bg-emerald-950 text-emerald-300 border border-emerald-800 px-2 py-0.5 rounded font-semibold">INDPRO</span>
@@ -476,6 +482,7 @@
           <div>
             <div class="flex justify-between items-start mb-2">
               <h3 class="font-semibold text-slate-100 text-sm md:text-base leading-snug">Nivel de empleo</h3>
+              <span id="val-CE16OV" class="hidden shrink-0 text-base font-mono font-bold text-amber-300 bg-slate-900/60 px-2 py-0.5 rounded"></span>
             </div>
             <div class="flex items-center gap-2 mb-3">
               <span class="text-xs font-mono bg-amber-950 text-amber-300 border border-amber-800 px-2 py-0.5 rounded font-semibold">CE16OV</span>
@@ -494,6 +501,7 @@
           <div>
             <div class="flex justify-between items-start mb-2">
               <h3 class="font-semibold text-slate-100 text-sm md:text-base leading-snug">Tasa de desempleo</h3>
+              <span id="val-UNRATE" class="hidden shrink-0 text-base font-mono font-bold text-amber-300 bg-slate-900/60 px-2 py-0.5 rounded"></span>
             </div>
             <div class="flex items-center gap-2 mb-3">
               <span class="text-xs font-mono bg-amber-950 text-amber-300 border border-amber-800 px-2 py-0.5 rounded font-semibold">UNRATE</span>
@@ -710,15 +718,32 @@
       const res = await fetch('data/us-indicators.json', { cache: 'no-store' });
       if (!res.ok) return;
       const data = await res.json();
-      const suffix = { VIXCLS: '', DCOILWTICO: ' USD', DCOILBRENTEU: ' USD', DGS10: '%', CPI_YOY: '% i.a.' };
-      Object.keys(suffix).forEach(key => {
+      // cómo se muestra cada número: [sufijo, decimales, mostrar signo +]
+      const fmt = {
+        VIXCLS: ['', 2], DCOILWTICO: [' USD', 2], DCOILBRENTEU: [' USD', 2], DGS10: ['%', 2],
+        CPI_YOY: ['% i.a.', 1, true], T10Y3M: [' pp', 2, true], T10Y2YM: [' pp', 2, true],
+        W875RX1: ['% i.a.', 1, true], PAYEMS: [' mil empleos', 0, true], MRTSSM44X72USS: ['% i.a.', 1, true],
+        INDPRO: ['% i.a.', 1, true], CE16OV: [' M', 1], UNRATE: ['%', 1]
+      };
+      const tips = {
+        PAYEMS: e => `Nuevos empleos en el mes (total: ${(e.level / 1000).toLocaleString('es-AR', { maximumFractionDigits: 1 })} M)`,
+        CE16OV: () => 'Personas ocupadas, en millones',
+        T10Y3M: () => 'Diferencia en puntos porcentuales; negativo = curva invertida',
+        T10Y2YM: () => 'Diferencia en puntos porcentuales; negativo = curva invertida'
+      };
+      Object.keys(fmt).forEach(key => {
         const el = document.getElementById('val-' + key);
         const entry = data[key];
-        if (el && entry && typeof entry.value === 'number') {
-          el.textContent = entry.value.toLocaleString('es-AR') + suffix[key];
-          el.classList.remove('hidden');
-          el.title = entry.date ? `Al ${entry.date}` : '';
-        }
+        if (!el || !entry || typeof entry.value !== 'number') return;
+        const [suf, dec, sign] = fmt[key];
+        let v = entry.value;
+        if (key === 'CE16OV') v = v / 1000;
+        const txt = v.toLocaleString('es-AR', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+        el.textContent = (sign && v > 0 ? '+' : '') + txt + suf;
+        if ((key === 'T10Y3M' || key === 'T10Y2YM') && v < 0) el.classList.add('text-rose-300');
+        const when = entry.date ? `Dato al ${entry.date.split('-').reverse().join('/')}` : '';
+        el.title = [tips[key] ? tips[key](entry) : '', when].filter(Boolean).join(' · ');
+        el.classList.remove('hidden');
       });
     } catch (e) {
       console.error('No se pudieron cargar los valores de EE.UU.', e);
