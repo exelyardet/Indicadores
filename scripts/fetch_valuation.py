@@ -1,108 +1,108 @@
 #!/usr/bin/env python3
 """
-Trae el CAPE (P/E de Shiller, ajustado por ciclo) y el P/E trailing (12 meses)
-del S&P 500 desde multpl.com y los guarda en data/valuation.json.
+Calcula el CAPE (P/E de Shiller, ajustado por ciclo) y el P/E trailing (12 meses)
+del S&P 500 y los guarda en data/valuation.json.
 
-FRED no publica estas series, por eso van aparte del script de FRED y no
-necesitan API key. Guarda:
-  - valor actual (el último mes, que multpl marca como estimación)
-  - promedio y mediana de TODA la historia disponible (desde 1871)
-  - historia mensual de los últimos 30 años para dibujar el gráfico
+Fuente: datos mensuales de Robert Shiller (Yale) tal como los publica el repo
+github.com/datasets/s-and-p-500 (se actualiza solo y GitHub Actions lo puede
+leer sin problemas; multpl.com bloquea las conexiones desde GitHub).
+  - CAPE = columna PE10
+  - P/E  = precio / ganancias por acción de los últimos 12 meses. Las ganancias
+    se publican con ~3 meses de atraso, así que el P/E actual usa el último
+    precio sobre las últimas ganancias informadas (se marca como estimación).
+
+Guarda el valor actual, promedio y mediana de toda la historia y la serie
+mensual de los últimos 30 años para el gráfico. No necesita API key.
 
 Se ejecuta automáticamente vía GitHub Actions (ver .github/workflows/update-data.yml).
 Para probarlo a mano:
     python3 scripts/fetch_valuation.py
 """
-import html
+import csv
+import io
 import json
 import os
-import re
 import statistics
 import sys
 import urllib.request
 from datetime import datetime, timezone
 
-SOURCES = {
-    "CAPE": "https://www.multpl.com/shiller-pe/table/by-month",
-    "PE": "https://www.multpl.com/s-p-500-pe-ratio/table/by-month",
-}
+CSV_URL = "https://raw.githubusercontent.com/datasets/s-and-p-500/main/data/data.csv"
 HISTORY_YEARS = 30
 
-ROW_RE = re.compile(r"<tr[^>]*>(.*?)</tr>", re.S | re.I)
-CELL_RE = re.compile(r"<td[^>]*>(.*?)</td>", re.S | re.I)
-TAG_RE = re.compile(r"<[^>]+>")
-NUM_RE = re.compile(r"-?\d+(?:\.\d+)?")
+
+def fnum(x):
+    try:
+        return float(x) if x not in (None, "") else None
+    except ValueError:
+        return None
 
 
-def fetch_html(url):
-    req = urllib.request.Request(url, headers={
-        "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
-                      "(KHTML, like Gecko) Chrome/124.0 Safari/537.36",
-        "Accept": "text/html",
-    })
+def load_rows():
+    req = urllib.request.Request(CSV_URL, headers={"User-Agent": "indicadores-app/1.0"})
     with urllib.request.urlopen(req, timeout=30) as resp:
-        return resp.read().decode("utf-8", errors="replace")
+        raw = resp.read().decode("utf-8", errors="replace")
+    rows = []
+    for r in csv.DictReader(io.StringIO(raw)):
+        rows.append({
+            "date": r["Date"][:10],
+            "price": fnum(r.get("SP500")),
+            "eps": fnum(r.get("Earnings")),
+            "cape": fnum(r.get("PE10")),
+        })
+    rows.sort(key=lambda r: r["date"])
+    if len(rows) < 120:
+        raise ValueError(f"CSV con muy pocas filas ({len(rows)}); ¿cambió el formato?")
+    return rows
 
 
-def parse_table(raw):
-    """Devuelve [(YYYY-MM-DD, valor, es_estimacion)] ordenado de más viejo a más nuevo."""
-    out = []
-    for row in ROW_RE.findall(raw):
-        cells = CELL_RE.findall(row)
-        if len(cells) < 2:
-            continue
-        date_txt = html.unescape(TAG_RE.sub("", cells[0])).strip()
-        val_html = cells[1]
-        val_txt = html.unescape(TAG_RE.sub("", val_html)).replace(",", "").strip()
-        m = NUM_RE.search(val_txt)
-        if not m:
-            continue
-        try:
-            d = datetime.strptime(date_txt, "%b %d, %Y").date()
-        except ValueError:
-            continue
-        estimate = "estimate" in val_html.lower() or "†" in val_txt
-        out.append((d.isoformat(), float(m.group()), estimate))
-    out.sort(key=lambda r: r[0])
-    if len(out) < 24:
-        raise ValueError(f"Tabla con muy pocas filas ({len(out)}); ¿cambió el formato de la página?")
-    return out
-
-
-def summarize(rows):
-    values = [v for _, v, _ in rows]
-    last_date, last_val, last_est = rows[-1]
-    cutoff_year = int(last_date[:4]) - HISTORY_YEARS
-    history = [[d[:7], round(v, 2)] for d, v, _ in rows if int(d[:4]) >= cutoff_year]
+def summarize(series, current_value, current_date, estimate):
+    """series: [(YYYY-MM-DD, valor)] de más viejo a más nuevo."""
+    values = [v for _, v in series]
+    cutoff = int(current_date[:4]) - HISTORY_YEARS
+    history = [[d[:7], round(v, 2)] for d, v in series if int(d[:4]) >= cutoff]
+    if history and history[-1][0] != current_date[:7]:
+        history.append([current_date[:7], round(current_value, 2)])
     return {
-        "value": round(last_val, 2),
-        "date": last_date,
-        "estimate": last_est,
+        "value": round(current_value, 2),
+        "date": current_date,
+        "estimate": estimate,
         "mean": round(statistics.fmean(values), 2),
         "median": round(statistics.median(values), 2),
-        "since": rows[0][0][:4],
+        "since": series[0][0][:4],
         "history": history,
     }
 
 
 def main():
-    out = {"updated": datetime.now(timezone.utc).isoformat(), "source": "multpl.com"}
-    errors = []
-    for key, url in SOURCES.items():
-        try:
-            out[key] = summarize(parse_table(fetch_html(url)))
-        except Exception as e:  # noqa: BLE001
-            errors.append(f"{key}: {e}")
-            out[key] = {"value": None}
+    out = {"updated": datetime.now(timezone.utc).isoformat(),
+           "source": "Robert Shiller (Yale) vía github.com/datasets/s-and-p-500"}
+    try:
+        rows = load_rows()
 
-    # Si falló todo, no pisamos el archivo anterior (mejor un dato de ayer que ninguno)
-    if errors and len(errors) == len(SOURCES) and os.path.exists("data/valuation.json"):
-        print("Fallaron todas las fuentes; se conserva data/valuation.json anterior:", errors, file=sys.stderr)
-        return
+        cape = [(r["date"], r["cape"]) for r in rows if r["cape"]]
+        out["CAPE"] = summarize(cape, cape[-1][1], cape[-1][0], estimate=False)
 
-    if errors:
-        out["errors"] = errors
-        print("Errores:", errors, file=sys.stderr)
+        pe = [(r["date"], r["price"] / r["eps"]) for r in rows if r["price"] and r["eps"]]
+        last_price = next(r for r in reversed(rows) if r["price"])
+        last_eps = next(r for r in reversed(rows) if r["eps"])
+        current_pe = last_price["price"] / last_eps["eps"]
+        out["PE"] = summarize(pe, current_pe, last_price["date"],
+                              estimate=last_price["date"] != last_eps["date"])
+        out["PE"]["eps_date"] = last_eps["date"]
+    except Exception as e:  # noqa: BLE001
+        print("Error al traer la valuación:", e, file=sys.stderr)
+        if os.path.exists("data/valuation.json"):
+            try:
+                with open("data/valuation.json", encoding="utf-8") as f:
+                    if json.load(f).get("CAPE", {}).get("value") is not None:
+                        print("Se conserva el data/valuation.json anterior.", file=sys.stderr)
+                        return
+            except Exception:  # noqa: BLE001
+                pass
+        out["errors"] = [str(e)]
+        out["CAPE"] = {"value": None}
+        out["PE"] = {"value": None}
 
     os.makedirs("data", exist_ok=True)
     with open("data/valuation.json", "w", encoding="utf-8") as f:

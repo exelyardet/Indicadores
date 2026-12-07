@@ -275,7 +275,7 @@
         <h2 class="text-sm font-bold tracking-wider uppercase text-violet-400 flex items-center gap-2">
           <span>0.2</span> Valuación de la bolsa (S&amp;P 500 / SPY)
         </h2>
-        <p class="text-xs text-slate-400 mt-0.5">Qué tan caro está el mercado respecto de las ganancias de las empresas. Se actualiza solo una vez por mes (dato mensual de multpl.com).</p>
+        <p class="text-xs text-slate-400 mt-0.5">Qué tan caro está el mercado respecto de las ganancias de las empresas. Dato mensual de Robert Shiller (Yale): el precio es el promedio del mes y las ganancias se informan con unos 3 meses de atraso.</p>
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -773,7 +773,7 @@
         if (!e || typeof e.value !== 'number') return;
         const badge = document.getElementById('val-' + k);
         badge.textContent = e.value.toLocaleString('es-AR') + 'x';
-        badge.title = `Dato de ${e.date}${e.estimate ? ' (estimación del mes en curso)' : ''}`;
+        badge.title = `Dato de ${e.date.slice(0, 7)}` + (e.eps_date && e.estimate ? ` (precio actual sobre ganancias informadas a ${e.eps_date.slice(0, 7)})` : '');
         badge.classList.remove('hidden');
         if (typeof e.mean === 'number') {
           const diff = (e.value / e.mean - 1) * 100;
