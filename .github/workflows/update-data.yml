@@ -9,6 +9,7 @@ on:
     branches: [main]
     paths:
       - "scripts/fetch_us_indicators.py"
+      - "scripts/fetch_valuation.py"
       - ".github/workflows/update-data.yml"
 
 permissions:
@@ -29,10 +30,14 @@ jobs:
       - name: Traer últimos valores de FRED
         run: python3 scripts/fetch_us_indicators.py
 
+      - name: Traer CAPE y PER del S&P 500 (multpl.com)
+        continue-on-error: true
+        run: python3 scripts/fetch_valuation.py
+
       - name: Commitear si hay cambios
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add data/us-indicators.json
+          git add data/us-indicators.json data/valuation.json
           git diff --quiet --cached || git commit -m "Actualizar indicadores de EE.UU. [automático]"
           git push

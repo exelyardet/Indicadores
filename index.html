@@ -272,6 +272,59 @@
 
     <section class="mb-12">
       <div class="mb-4">
+        <h2 class="text-sm font-bold tracking-wider uppercase text-violet-400 flex items-center gap-2">
+          <span>0.2</span> Valuación de la bolsa (S&amp;P 500 / SPY)
+        </h2>
+        <p class="text-xs text-slate-400 mt-0.5">Qué tan caro está el mercado respecto de las ganancias de las empresas. Se actualiza solo una vez por mes (dato mensual de multpl.com).</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+        <!-- CAPE -->
+        <div class="bg-[#1e293b] p-4 rounded-xl border border-slate-800 flex flex-col justify-between shadow-lg">
+          <div>
+            <div class="flex justify-between items-start mb-2 gap-2">
+              <h3 class="font-semibold text-slate-100 text-sm md:text-base leading-snug">CAPE / P/E de Shiller (ajustado por ciclo)</h3>
+              <span id="val-CAPE" class="hidden shrink-0 text-base font-mono font-bold text-violet-300 bg-slate-900/60 px-2 py-0.5 rounded"></span>
+            </div>
+            <div class="flex items-center gap-2 mb-3">
+              <span class="text-xs font-mono bg-violet-950 text-violet-300 border border-violet-800 px-2 py-0.5 rounded font-semibold">CAPE</span>
+              <a href="https://www.multpl.com/shiller-pe" target="_blank" rel="noopener noreferrer" class="text-xs text-violet-400 hover:text-violet-300 underline font-medium flex items-center gap-1">Ver en multpl ↗</a>
+            </div>
+            <div id="chart-CAPE" class="w-full mb-3 bg-slate-900/50 rounded-lg overflow-hidden p-2 min-h-[120px] flex items-center justify-center text-xs text-slate-500">Cargando gráfico…</div>
+            <p id="stats-CAPE" class="hidden text-[11px] text-slate-300 mb-3"></p>
+          </div>
+          <div class="text-xs text-slate-400 bg-slate-900/80 p-3 rounded-lg border border-slate-800/80 mt-auto leading-relaxed space-y-1">
+            <p><strong class="text-slate-200">Relevancia:</strong> divide el precio del S&amp;P 500 por el promedio de las ganancias de los últimos 10 años ajustadas por inflación. Al suavizar el ciclo económico, sirve para ver si el mercado está caro o barato en perspectiva histórica. No sirve para marcar el momento de entrada: puede quedarse alto durante años, pero históricamente un CAPE alto anticipó retornos más bajos en los 10 años siguientes.</p>
+            <p class="text-[11px]"><strong class="text-slate-300">Referencia de valores:</strong> &lt;15 barato · 15–20 cerca del promedio histórico · 20–30 caro · &gt;30 muy caro (solo se vio en 1929, 1999–2000, 2021 y desde 2024).</p>
+          </div>
+        </div>
+
+        <!-- PER -->
+        <div class="bg-[#1e293b] p-4 rounded-xl border border-slate-800 flex flex-col justify-between shadow-lg">
+          <div>
+            <div class="flex justify-between items-start mb-2 gap-2">
+              <h3 class="font-semibold text-slate-100 text-sm md:text-base leading-snug">P/E (PER) del S&amp;P 500 — últimos 12 meses</h3>
+              <span id="val-PE" class="hidden shrink-0 text-base font-mono font-bold text-violet-300 bg-slate-900/60 px-2 py-0.5 rounded"></span>
+            </div>
+            <div class="flex items-center gap-2 mb-3">
+              <span class="text-xs font-mono bg-violet-950 text-violet-300 border border-violet-800 px-2 py-0.5 rounded font-semibold">PER</span>
+              <a href="https://www.multpl.com/s-p-500-pe-ratio" target="_blank" rel="noopener noreferrer" class="text-xs text-violet-400 hover:text-violet-300 underline font-medium flex items-center gap-1">Ver en multpl ↗</a>
+            </div>
+            <div id="chart-PE" class="w-full mb-3 bg-slate-900/50 rounded-lg overflow-hidden p-2 min-h-[120px] flex items-center justify-center text-xs text-slate-500">Cargando gráfico…</div>
+            <p id="stats-PE" class="hidden text-[11px] text-slate-300 mb-3"></p>
+          </div>
+          <div class="text-xs text-slate-400 bg-slate-900/80 p-3 rounded-lg border border-slate-800/80 mt-auto leading-relaxed space-y-1">
+            <p><strong class="text-slate-200">Relevancia:</strong> precio del índice dividido por las ganancias por acción de los últimos 12 meses (trailing). Es el múltiplo más usado para comparar valuaciones. Ojo: en recesiones las ganancias caen de golpe y el PER se dispara (en 2009 pasó de 100), así que un PER alto no siempre significa que el mercado esté caro.</p>
+            <p class="text-[11px]"><strong class="text-slate-300">Referencia de valores:</strong> &lt;15 barato · 15–20 rango normal · 20–25 exigente · &gt;25 caro (en ausencia de recesión).</p>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <section class="mb-12">
+      <div class="mb-4">
         <h2 class="text-sm font-bold tracking-wider uppercase text-sky-400 flex items-center gap-2">
           <span>1.</span> Curva de Rendimientos (Indicadores Líderes)
         </h2>
@@ -672,6 +725,73 @@
     }
   }
   loadUSIndicators();
+  // ---------- Valuación del S&P 500 (CAPE y PER) ----------
+  // Vienen de data/valuation.json, que arma scripts/fetch_valuation.py desde multpl.com.
+  function drawValChart(el, history, mean, color) {
+    const W = 800, H = 360, L = 44, R = 12, T = 14, B = 30;
+    const vals = history.map(h => h[1]);
+    let lo = Math.min(...vals, mean), hi = Math.max(...vals, mean);
+    const pad = (hi - lo) * 0.08; lo = Math.max(0, lo - pad); hi += pad;
+    const x = i => L + (i / (history.length - 1)) * (W - L - R);
+    const y = v => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+    const pts = history.map((h, i) => `${x(i).toFixed(1)},${y(h[1]).toFixed(1)}`).join(' ');
+    const step = (hi - lo) > 60 ? 20 : (hi - lo) > 25 ? 10 : 5;
+    let grid = '';
+    for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) {
+      grid += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#334155" stroke-width="1"/>` +
+              `<text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" font-size="13" fill="#94a3b8">${v}</text>`;
+    }
+    let xl = '';
+    history.forEach((h, i) => {
+      const yr = +h[0].slice(0, 4);
+      if (h[0].endsWith('-01') && yr % 5 === 0)
+        xl += `<text x="${x(i)}" y="${H - 8}" text-anchor="middle" font-size="13" fill="#94a3b8">${yr}</text>`;
+    });
+    const last = history[history.length - 1];
+    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto" role="img">
+      ${grid}${xl}
+      <line x1="${L}" x2="${W - R}" y1="${y(mean)}" y2="${y(mean)}" stroke="#e2e8f0" stroke-width="1.5" stroke-dasharray="6 5"/>
+      <text x="${W - R}" y="${y(mean) - 6}" text-anchor="end" font-size="13" fill="#e2e8f0">promedio histórico ${mean.toLocaleString('es-AR')}</text>
+      <polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2.2" stroke-linejoin="round"/>
+      <circle cx="${x(history.length - 1)}" cy="${y(last[1])}" r="4.5" fill="${color}"/>
+    </svg>`;
+    el.classList.remove('min-h-[120px]', 'flex', 'items-center', 'justify-center');
+  }
+
+  async function loadValuation() {
+    const keys = ['CAPE', 'PE'];
+    const fail = () => keys.forEach(k => {
+      const c = document.getElementById('chart-' + k);
+      if (c && !c.querySelector('svg')) c.textContent = 'Gráfico no disponible todavía.';
+    });
+    try {
+      const res = await fetch('data/valuation.json', { cache: 'no-store' });
+      if (!res.ok) return fail();
+      const data = await res.json();
+      keys.forEach(k => {
+        const e = data[k];
+        if (!e || typeof e.value !== 'number') return;
+        const badge = document.getElementById('val-' + k);
+        badge.textContent = e.value.toLocaleString('es-AR') + 'x';
+        badge.title = `Dato de ${e.date}${e.estimate ? ' (estimación del mes en curso)' : ''}`;
+        badge.classList.remove('hidden');
+        if (typeof e.mean === 'number') {
+          const diff = (e.value / e.mean - 1) * 100;
+          const st = document.getElementById('stats-' + k);
+          st.innerHTML = `Promedio desde ${e.since}: <b>${e.mean.toLocaleString('es-AR')}x</b> · Mediana: <b>${e.median.toLocaleString('es-AR')}x</b> · ` +
+            `Hoy está <b class="${diff > 0 ? 'text-rose-300' : 'text-emerald-300'}">${diff > 0 ? '+' : ''}${diff.toFixed(0)}%</b> ${diff > 0 ? 'por encima' : 'por debajo'} del promedio.`;
+          st.classList.remove('hidden');
+        }
+        if (Array.isArray(e.history) && e.history.length > 12)
+          drawValChart(document.getElementById('chart-' + k), e.history, e.mean, '#a78bfa');
+      });
+      fail();
+    } catch (err) {
+      console.error('No se pudo cargar la valuación del S&P 500', err);
+      fail();
+    }
+  }
+  loadValuation();
 </script>
 </body>
 </html>
