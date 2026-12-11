@@ -1,13 +1,13 @@
 {
-  "updated": "2026-12-09T23:53:58.533780+00:00",
+  "updated": "2026-12-11T02:20:54.309278+00:00",
   "VIXCLS": {
-    "date": "2026-12-08",
-    "value": 21.83,
+    "date": "2026-12-09",
+    "value": 20.73,
     "source": "FRED API"
   },
   "DGS10": {
-    "date": "2026-12-08",
-    "value": 5.01,
+    "date": "2026-12-09",
+    "value": 4.92,
     "source": "FRED API"
   },
   "DCOILWTICO": {
@@ -21,14 +21,14 @@
     "source": "FRED API"
   },
   "CPI_YOY": {
-    "date": "2026-10-01",
-    "value": 4.1,
-    "level": 337.48,
+    "date": "2026-11-01",
+    "value": 3.7,
+    "level": 337.2,
     "source": "FRED API"
   },
   "T10Y3M": {
-    "date": "2026-12-09",
-    "value": 0.54,
+    "date": "2026-12-10",
+    "value": 0.57,
     "source": "FRED API"
   },
   "T10Y2YM": {
