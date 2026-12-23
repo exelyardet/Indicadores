@@ -1,8 +1,8 @@
 {
-  "updated": "2026-12-23T01:03:07.206641+00:00",
+  "updated": "2026-12-23T16:18:40.792680+00:00",
   "VIXCLS": {
-    "date": "2026-12-21",
-    "value": 17.0,
+    "date": "2026-12-22",
+    "value": 17.35,
     "source": "FRED API"
   },
   "DGS10": {
@@ -37,9 +37,9 @@
     "source": "FRED API"
   },
   "W875RX1": {
-    "date": "2026-10-01",
-    "value": 0.8,
-    "level": 17056.8,
+    "date": "2026-11-01",
+    "value": 0.9,
+    "level": 17120.1,
     "source": "FRED API"
   },
   "PAYEMS": {
